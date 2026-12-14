@@ -39,6 +39,17 @@ OrderError MatchingEngine::submit(Order order) {
     return err;
   }
 
+  // Reject duplicate ids before matching.  If this check were left to
+  // OrderBook::add_limit_order (which only runs for a resting residual), an
+  // order re-using a live id would already have traded by the time it was
+  // rejected -- or, if fully filled, never be rejected at all.
+  if (book_.contains(order.id)) {
+    const OrderError err = OrderError::DUPLICATE_ID;
+    if (reject_cb_)
+      reject_cb_(order.id, err);
+    return err;
+  }
+
   ++total_submitted_;
 
   // For market orders, use a sentinel price that ensures crossing against

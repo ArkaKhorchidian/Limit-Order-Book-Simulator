@@ -156,6 +156,11 @@ public:
     return bids_.empty() && asks_.empty();
   }
 
+  // True if an order with this id is currently resting in the book.
+  [[nodiscard]] bool contains(OrderId id) const noexcept {
+    return order_index_.contains(id);
+  }
+
   // Total quantity resting at a specific price level.
   [[nodiscard]] Quantity total_qty_at(Side side, Price price) const noexcept;
 
