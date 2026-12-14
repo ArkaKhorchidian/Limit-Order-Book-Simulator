@@ -2,6 +2,8 @@
 #include "matching_engine.hpp"
 #include "types.hpp"
 
+#include <filesystem>
+#include <fstream>
 #include <gtest/gtest.h>
 #include <vector>
 
@@ -116,6 +118,35 @@ TEST_F(LOBTest, ExactMatchConsumesOrders) {
   // Both sides should be empty.
   EXPECT_FALSE(engine_.best_bid().has_value());
   EXPECT_FALSE(engine_.best_ask().has_value());
+}
+
+// ---------------------------------------------------------------------------
+// Feed records with an unknown event type
+// ---------------------------------------------------------------------------
+
+TEST(FeedHandlerEvents, UnknownEventTypeRejectedByParser) {
+  EXPECT_TRUE(FeedHandler::parse_line("1, ADD, 1, BID, 100, 10"));
+  EXPECT_TRUE(FeedHandler::parse_line("1, CANCEL, 1, BID, 100, 0"));
+  EXPECT_TRUE(FeedHandler::parse_line("1, TRADE, 1, BID, 100, 10"));
+  EXPECT_FALSE(FeedHandler::parse_line("1, MODIFY, 1, BID, 100, 10"));
+}
+
+TEST(FeedHandlerEvents, ReplayCountsUnknownEventOnlyAsSkipped) {
+  const auto path =
+      std::filesystem::temp_directory_path() / "lob_unknown_event.csv";
+  {
+    std::ofstream out(path);
+    out << "1, ADD, 1, BID, 10000000000, 10\n";
+    out << "2, MODIFY, 1, BID, 10000000000, 5\n";
+  }
+  MatchingEngine engine;
+  FeedHandler handler(&engine);
+  const int64_t n = handler.replay_file(path);
+  std::filesystem::remove(path);
+
+  EXPECT_EQ(n, 1);
+  EXPECT_EQ(handler.records_processed(), 1u);
+  EXPECT_EQ(handler.records_skipped(), 1u);
 }
 
 // ---------------------------------------------------------------------------

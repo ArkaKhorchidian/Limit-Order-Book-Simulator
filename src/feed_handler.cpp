@@ -86,6 +86,8 @@ std::optional<FeedRecord> FeedHandler::parse_line(std::string_view line) {
   auto event_sv = next_field(rem);
   if (!event_sv)
     return std::nullopt;
+  if (*event_sv != "ADD" && *event_sv != "CANCEL" && *event_sv != "TRADE")
+    return std::nullopt; // unknown event type
   auto id_sv = next_field(rem);
   if (!id_sv)
     return std::nullopt;
