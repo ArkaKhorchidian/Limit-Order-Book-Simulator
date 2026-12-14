@@ -5,6 +5,7 @@
 
 #include <filesystem>
 #include <iosfwd>
+#include <optional>
 #include <string>
 
 namespace lob {
@@ -84,7 +85,8 @@ private:
   uint64_t records_skipped_ = 0;
 
   // Parse helpers.
-  [[nodiscard]] static Side parse_side(std::string_view s);
+  // Returns std::nullopt for an unrecognised side token.
+  [[nodiscard]] static std::optional<Side> parse_side(std::string_view s);
 };
 
 } // namespace lob
