@@ -210,3 +210,24 @@ TEST_F(LOBTest, NegativePriceLimitRejected) {
   const auto err = engine_.submit_limit(1, Side::BID, -1, 100, ts_);
   EXPECT_EQ(err, OrderError::INVALID_PRICE);
 }
+
+// ---------------------------------------------------------------------------
+// Duplicate id on a crossing order must be rejected before it can trade
+// ---------------------------------------------------------------------------
+
+TEST_F(LOBTest, DuplicateIdCrossingOrderRejectedWithoutTrading) {
+  const Price ask_p = price_from_double(100.00);
+  const Price bid_p = price_from_double(99.00);
+  ASSERT_EQ(engine_.submit_limit(7, Side::ASK, ask_p, 100, ts_++),
+            OrderError::OK);
+  ASSERT_EQ(engine_.submit_limit(8, Side::BID, bid_p, 100, ts_++),
+            OrderError::OK);
+
+  // Re-use id 8 (still resting) for an aggressive bid that crosses the ask.
+  const auto err = engine_.submit_limit(8, Side::BID, ask_p, 50, ts_++);
+
+  EXPECT_EQ(err, OrderError::DUPLICATE_ID);
+  EXPECT_TRUE(trades_.empty());
+  EXPECT_EQ(engine_.book().total_qty_at(Side::ASK, ask_p), 100u);
+  EXPECT_EQ(engine_.book().total_qty_at(Side::BID, bid_p), 100u);
+}
