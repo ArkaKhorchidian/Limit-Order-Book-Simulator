@@ -168,6 +168,7 @@ TEST_F(LOBTest, PriceTimePriorityEarlierFillsFirst) {
   // second_id should still be resting.
   EXPECT_EQ(engine_.book().order_count_at(Side::ASK, p), 1u);
   EXPECT_EQ(engine_.book().total_qty_at(Side::ASK, p), 50u);
+  EXPECT_EQ(engine_.cancel(second_id), OrderError::OK);
 }
 
 // ---------------------------------------------------------------------------
