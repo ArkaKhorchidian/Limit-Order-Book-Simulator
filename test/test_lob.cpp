@@ -185,6 +185,33 @@ TEST_F(LOBTest, CancelUnknownIdReturnsError) {
 }
 
 // ---------------------------------------------------------------------------
+// Feed side parsing: buy-side spellings must never become asks
+// ---------------------------------------------------------------------------
+
+TEST(FeedHandlerSide, BuySpellingsParseAsBid) {
+  for (const char *side : {"BID", "bid", "Bid", "B", "b", "BUY", "buy"}) {
+    const std::string line = std::string("1, ADD, 1, ") + side + ", 100, 10";
+    const auto rec = FeedHandler::parse_line(line);
+    ASSERT_TRUE(rec.has_value()) << side;
+    EXPECT_EQ(rec->side, Side::BID) << side;
+  }
+}
+
+TEST(FeedHandlerSide, SellSpellingsParseAsAsk) {
+  for (const char *side : {"ASK", "ask", "Ask", "A", "S", "SELL", "sell"}) {
+    const std::string line = std::string("1, ADD, 1, ") + side + ", 100, 10";
+    const auto rec = FeedHandler::parse_line(line);
+    ASSERT_TRUE(rec.has_value()) << side;
+    EXPECT_EQ(rec->side, Side::ASK) << side;
+  }
+}
+
+TEST(FeedHandlerSide, UnknownSideRejected) {
+  EXPECT_FALSE(FeedHandler::parse_line("1, ADD, 1, X, 100, 10").has_value());
+  EXPECT_FALSE(FeedHandler::parse_line("1, ADD, 1, 0, 100, 10").has_value());
+}
+
+// ---------------------------------------------------------------------------
 // Market order walks multiple levels
 // ---------------------------------------------------------------------------
 

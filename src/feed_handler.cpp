@@ -114,13 +114,15 @@ std::optional<FeedRecord> FeedHandler::parse_line(std::string_view line) {
   if (!qty)
     return std::nullopt;
 
-  Side side = parse_side(*side_sv);
+  auto side = parse_side(*side_sv);
+  if (!side)
+    return std::nullopt;
 
   return FeedRecord{
       .timestamp_ns = *ts,
       .event_type = std::string(*event_sv),
       .order_id = *id,
-      .side = side,
+      .side = *side,
       .price = *px,
       .quantity = *qty,
   };
@@ -169,11 +171,25 @@ OrderError FeedHandler::dispatch(const FeedRecord &rec) {
 // Helpers
 // ---------------------------------------------------------------------------
 
-Side FeedHandler::parse_side(std::string_view s) {
-  // Case-insensitive comparison for robustness.
-  if (s == "BID" || s == "bid" || s == "B" || s == "b")
+std::optional<Side> FeedHandler::parse_side(std::string_view s) {
+  // Case-insensitive comparison for robustness.  Anything that is not a
+  // recognised buy or sell token is rejected: silently defaulting to ASK
+  // would turn a mistyped or unexpected buy record into a sell.
+  auto iequals = [](std::string_view a, std::string_view b) {
+    if (a.size() != b.size())
+      return false;
+    for (std::size_t i = 0; i < a.size(); ++i) {
+      if (std::toupper(static_cast<unsigned char>(a[i])) != b[i])
+        return false;
+    }
+    return true;
+  };
+  if (iequals(s, "BID") || iequals(s, "B") || iequals(s, "BUY"))
     return Side::BID;
-  return Side::ASK; // default; caller should validate upstream
+  if (iequals(s, "ASK") || iequals(s, "A") || iequals(s, "S") ||
+      iequals(s, "SELL"))
+    return Side::ASK;
+  return std::nullopt;
 }
 
 } // namespace lob
