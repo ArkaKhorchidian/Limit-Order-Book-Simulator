@@ -1,3 +1,4 @@
+#include "feed_handler.hpp"
 #include "matching_engine.hpp"
 #include "types.hpp"
 
@@ -64,6 +65,31 @@ TEST_F(LOBTest, MultipleBidLevelsBestIsHighest) {
   add_bid(price_from_double(98.50), 200);
 
   EXPECT_EQ(engine_.best_bid().value(), price_from_double(100.00));
+}
+
+// ---------------------------------------------------------------------------
+// Feed numeric fields must be consumed completely
+// ---------------------------------------------------------------------------
+
+TEST(FeedHandlerNumbers, WellFormedLineParses) {
+  const auto rec =
+      FeedHandler::parse_line("1700, ADD, 42, BID, 10050000000, 7");
+  ASSERT_TRUE(rec.has_value());
+  EXPECT_EQ(rec->timestamp_ns, 1700u);
+  EXPECT_EQ(rec->order_id, 42u);
+  EXPECT_EQ(rec->price, 10050000000);
+  EXPECT_EQ(rec->quantity, 7u);
+}
+
+TEST(FeedHandlerNumbers, DecimalPriceRejectedNotTruncated) {
+  // A human-readable price would otherwise be truncated to 100 (= $0.000001).
+  EXPECT_FALSE(FeedHandler::parse_line("1, ADD, 1, BID, 100.50, 10"));
+}
+
+TEST(FeedHandlerNumbers, TrailingGarbageRejected) {
+  EXPECT_FALSE(FeedHandler::parse_line("1, ADD, 1, BID, 100, 10abc"));
+  EXPECT_FALSE(FeedHandler::parse_line("1, ADD, 7x, BID, 100, 10"));
+  EXPECT_FALSE(FeedHandler::parse_line("1e9, ADD, 1, BID, 100, 10"));
 }
 
 TEST_F(LOBTest, MultipleAskLevelsBestIsLowest) {

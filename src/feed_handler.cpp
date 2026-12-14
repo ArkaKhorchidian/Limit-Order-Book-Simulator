@@ -57,24 +57,24 @@ std::optional<FeedRecord> FeedHandler::parse_line(std::string_view line) {
   auto parse_uint64 = [](std::string_view sv) -> std::optional<uint64_t> {
     uint64_t val{};
     auto [ptr, ec] = std::from_chars(sv.data(), sv.data() + sv.size(), val);
-    if (ec != std::errc{})
-      return std::nullopt;
+    if (ec != std::errc{} || ptr != sv.data() + sv.size())
+      return std::nullopt; // not a number, or trailing junk (e.g. "100.50")
     return val;
   };
 
   auto parse_int64 = [](std::string_view sv) -> std::optional<int64_t> {
     int64_t val{};
     auto [ptr, ec] = std::from_chars(sv.data(), sv.data() + sv.size(), val);
-    if (ec != std::errc{})
-      return std::nullopt;
+    if (ec != std::errc{} || ptr != sv.data() + sv.size())
+      return std::nullopt; // not a number, or trailing junk (e.g. "100.50")
     return val;
   };
 
   auto parse_uint32 = [](std::string_view sv) -> std::optional<uint32_t> {
     uint32_t val{};
     auto [ptr, ec] = std::from_chars(sv.data(), sv.data() + sv.size(), val);
-    if (ec != std::errc{})
-      return std::nullopt;
+    if (ec != std::errc{} || ptr != sv.data() + sv.size())
+      return std::nullopt; // not a number, or trailing junk (e.g. "100.50")
     return val;
   };
 
