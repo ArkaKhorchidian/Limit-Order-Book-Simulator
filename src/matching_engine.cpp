@@ -31,7 +31,8 @@ OrderError MatchingEngine::submit(Order order) {
       reject_cb_(order.id, err);
     return err;
   }
-  if (order.type == OrderType::LIMIT && order.price <= 0) {
+  // LIMIT and IOC orders both carry a limit price; only MARKET ignores it.
+  if (order.type != OrderType::MARKET && order.price <= 0) {
     const OrderError err = OrderError::INVALID_PRICE;
     if (reject_cb_)
       reject_cb_(order.id, err);

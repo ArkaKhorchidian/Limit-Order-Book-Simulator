@@ -263,6 +263,22 @@ TEST_F(LOBTest, ZeroQuantityRejected) {
   EXPECT_EQ(err, OrderError::INVALID_QUANTITY);
 }
 
+TEST_F(LOBTest, NonPositivePriceIocRejected) {
+  const Price p = price_from_double(100.00);
+  add_bid(p, 100);
+
+  // An IOC sell carries a limit price; price 0 must not act as a market order.
+  const auto err = engine_.submit(Order{.id = 50,
+                                        .price = 0,
+                                        .timestamp = ts_,
+                                        .quantity = 10,
+                                        .side = Side::ASK,
+                                        .type = OrderType::IOC});
+  EXPECT_EQ(err, OrderError::INVALID_PRICE);
+  EXPECT_TRUE(trades_.empty());
+  EXPECT_EQ(engine_.book().total_qty_at(Side::BID, p), 100u);
+}
+
 TEST_F(LOBTest, NegativePriceLimitRejected) {
   const auto err = engine_.submit_limit(1, Side::BID, -1, 100, ts_);
   EXPECT_EQ(err, OrderError::INVALID_PRICE);
